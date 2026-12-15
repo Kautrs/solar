@@ -3,13 +3,6 @@
 > **ARTEFACTO KVANT-VERK // PROYECTOR CELESTE TRI-MARCO (ESTÁNDAR UNEX-360)**  
 > *En las escuelas técnicas de Rumptkgest se prohíbe enseñar el geocentrismo, el modelo ticónico y el heliocentrismo como teorías enemigas. En su lugar, los estudiantes operan un único planisferio compuesto de 360° donde los tres marcos se superponen en tiempo real: la lectura terrestre para la balística y el calendario, la esfera móvil de Venus para la óptica celeste, y el marco solar para la mecánica gravitacional.*
 
-![Licencia](https://shields.io)
-![Peso](https://shields.io)
-![Dependencias](https://shields.io)
-![Motor](https://shields.io)
-
----
-
 ## 🔭 ¿Qué es este repositorio?
 
 Este proyecto es una reconstrucción interactiva en **un único archivo HTML autónomo (~11.5 KB)** que materializa el *Proyector Celeste Tri-Marco* del universo ucrónico de **Rumptkgest** (1890–1929). 
