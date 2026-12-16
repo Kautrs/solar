@@ -1,7 +1,16 @@
-# 🟣 PROYECTOR CELESTE TRI-MARCO (`UNEX-360` / `KVANT-VERK`)
+# 🟪 RUMPGESTKERLAGT // PROYECTOR CELESTE TRI-MARCO (`UNEX-360` · `KVANT-VERK`)
 
-> **ARTEFACTO KVANT-VERK // PROYECTOR CELESTE TRI-MARCO (ESTÁNDAR UNEX-360)**  
-> *En las escuelas técnicas de Rumptkgest se prohíbe enseñar el geocentrismo, el modelo ticónico y el heliocentrismo como teorías enemigas. En su lugar, los estudiantes operan un único planisferio compuesto de 360° donde los tres marcos se superponen en tiempo real: la lectura terrestre para la balística y el calendario, la esfera móvil de Venus para la óptica celeste, y el marco solar para la mecánica gravitacional.*
+> **PROTOCOLO DE CANON ABIERTO (CC0 — DOMINIO PÚBLICO):**  
+> *Base histórica fija de Rumptkgest (1890–1929); libre expansión a partir de 1930. Código y documentación liberados bajo Dominio Público (CC0 1.0).*
+
+## 🧭 Propósito Ideológico y Técnico (Invariancia Cinemática y Tiempo `UNEX-360`)
+**«La realidad orbital es una sola; cambiar el punto fijo del observador no altera las distancias reales, solo transforma la geometría de las trazas.»**  
+En las escuelas técnicas de Rumptkgest se prohíbe enseñar el geocentrismo, el sistema ticónico y el heliocentrismo como teorías enemigas. Este planisferio compuesto de 360° superpone simultáneamente las tres lecturas bajo las leyes de Kepler (J2000) y el reloj continuo **UNEX-360**, demostrando que la física no depende de dogmas históricos sino de elegir el marco de referencia óptimo para cada cálculo.
+
+* **Demostración en vivo:** [https://kautrs.github.io/solar/](https://kautrs.github.io/solar/)
+* **Folio de Referencia:** `DOC-AST-03.0` · Estándar de Ingeniería de Cero Error.
+
+---
 
 ## 🔭 ¿Qué es este repositorio?
 
