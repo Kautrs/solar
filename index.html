@@ -119,6 +119,10 @@
   <div class="hud" id="hudData">Cargando efemérides...</div>
 </div>
 
+
+
+
+
 <script>
   const canvas = document.getElementById('simCanvas');
   const ctx = canvas.getContext('2d');
@@ -134,9 +138,12 @@
   const trailRange = document.getElementById('trailRange');
   const alphaRange = document.getElementById('alphaRange');
 
-  let showGeo = true;
+  btnLayerHelio.textContent = '3. MARCO HELIO';
+
+  // Estados: 'geo' (Tierra fija) o 'helio' (Sol fijo), más capa opcional de Esfera Ticónica
+  let isHelio = false;
+  let frameBlend = 0.0; // 0.0 = Tierra en (0,0) | 1.0 = Sol en (0,0)
   let showTycho = true;
-  let showHelio = true;
   let running = true;
   let daysPerSec = 4.0;
   let maxTrail = 400;
@@ -145,6 +152,13 @@
   let dJ2000 = INITIAL_DAYS_J2000;
   let history = [];
 
+  function syncButtons() {
+    btnLayerGeo.classList.toggle('active', !isHelio);
+    btnLayerHelio.classList.toggle('active', isHelio);
+    btnLayerTycho.classList.toggle('active', showTycho);
+  }
+  syncButtons();
+
   function resize() {
     canvas.width = canvas.parentElement.clientWidth;
     canvas.height = canvas.parentElement.clientHeight;
@@ -152,9 +166,10 @@
   window.addEventListener('resize', resize);
   resize();
 
-  btnLayerGeo.onclick = () => { showGeo = !showGeo; btnLayerGeo.classList.toggle('active', showGeo); };
-  btnLayerTycho.onclick = () => { showTycho = !showTycho; btnLayerTycho.classList.toggle('active', showTycho); };
-  btnLayerHelio.onclick = () => { showHelio = !showHelio; btnLayerHelio.classList.toggle('active', showHelio); };
+  btnLayerGeo.onclick = () => { isHelio = false; syncButtons(); };
+  btnLayerHelio.onclick = () => { isHelio = true; syncButtons(); };
+  btnLayerTycho.onclick = () => { showTycho = !showTycho; syncButtons(); };
+
   btnPlay.onclick = () => {
     running = !running;
     btnPlay.textContent = running ? '⏸' : '▶';
@@ -217,9 +232,7 @@
       earthHelio,
       venusHelio,
       moonHelio: { x: earthHelio.x + moonRel.x, y: earthHelio.y + moonRel.y },
-      sunGeo: { x: -earthHelio.x, y: -earthHelio.y },
-      venusGeo: { x: venusHelio.x - earthHelio.x, y: venusHelio.y - earthHelio.y },
-      moonRel,
+      sunHelio: { x: 0, y: 0 },
       aV
     };
   }
@@ -253,6 +266,11 @@
     const dtSec = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
 
+    // Transición suave del origen entre Tierra (0.0) y Sol (1.0)
+    const targetBlend = isHelio ? 1.0 : 0.0;
+    frameBlend += (targetBlend - frameBlend) * Math.min(1, dtSec * 6.5);
+    if (Math.abs(targetBlend - frameBlend) < 0.001) frameBlend = targetBlend;
+
     if (running) {
       const steps = Math.max(1, Math.ceil(daysPerSec * dtSec * 4));
       const stepDays = (daysPerSec * dtSec) / steps;
@@ -269,15 +287,31 @@
     const cx = canvas.width / 2;
     const cy = canvas.height / 2;
     const scale = Math.min(canvas.width, canvas.height) * 0.24;
-    const toScreen = pt => ({ x: cx + pt.x * scale, y: cy - pt.y * scale });
 
-    // Brújula exterior 360°
+    const cur = computeState(dJ2000);
+    // Origen dinámico: (1 - frameBlend) * Tierra + frameBlend * Sol(0,0)
+    const originX = cur.earthHelio.x * (1.0 - frameBlend);
+    const originY = cur.earthHelio.y * (1.0 - frameBlend);
+
+    const toScreen = pt => ({
+      x: cx + (pt.x - originX) * scale,
+      y: cy - (pt.y - originY) * scale
+    });
+
+    // Brújula exterior 360° centrada en el marco activo
     const compassR = 1.82 * scale;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.strokeStyle = isHelio ? 'rgba(245, 158, 11, 0.16)' : 'rgba(56, 189, 248, 0.14)';
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(cx, cy, compassR, 0, Math.PI * 2); ctx.stroke();
 
-    ctx.fillStyle = 'rgba(161, 161, 170, 0.5)';
+    // Ejes cardinales suaves en el centro (0,0)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.beginPath();
+    ctx.moveTo(cx - compassR, cy); ctx.lineTo(cx + compassR, cy);
+    ctx.moveTo(cx, cy - compassR); ctx.lineTo(cx, cy + compassR);
+    ctx.stroke();
+
+    ctx.fillStyle = isHelio ? 'rgba(251, 191, 36, 0.7)' : 'rgba(161, 161, 170, 0.6)';
     ctx.font = '10px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -286,59 +320,24 @@
       ctx.fillText(deg + '°', cx + Math.cos(rad) * (compassR + 16), cy - Math.sin(rad) * (compassR + 16));
     }
 
-    const cur = computeState(dJ2000);
-    const pSunGeo = toScreen(cur.sunGeo);
-    const pVenusGeo = toScreen(cur.venusGeo);
-    const pMoonGeo = toScreen(cur.moonRel);
+    const pSun = toScreen(cur.sunHelio);
+    const pEarth = toScreen(cur.earthHelio);
+    const pVenus = toScreen(cur.venusHelio);
+    const pMoon = toScreen(cur.moonHelio);
 
-    // =========================================================
-    // CAPA 3: HOLOGRAMA HELIOCÉNTRICO SUPERPUESTO (Sol ámbar en centro)
-    // =========================================================
-    if (showHelio) {
+    // Anillos orbitales de referencia en Modo Heliocéntrico
+    if (frameBlend > 0.05) {
       ctx.save();
+      ctx.globalAlpha = frameBlend;
       ctx.setLineDash([3, 5]);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-      ctx.beginPath(); ctx.arc(cx, cy, 1.0 * scale, 0, Math.PI * 2); ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(232, 121, 249, 0.18)';
-      ctx.beginPath(); ctx.arc(cx, cy, cur.aV * scale, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-
-      const pEarthHelio = toScreen(cur.earthHelio);
-      const pVenusHelio = toScreen(cur.venusHelio);
-      const pMoonHelio = toScreen(cur.moonHelio);
-
-      // Vectores de traslación conectando ambos marcos
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.14)';
-      ctx.beginPath();
-      ctx.moveTo(pEarthHelio.x, pEarthHelio.y); ctx.lineTo(cx, cy);
-      ctx.moveTo(pVenusHelio.x, pVenusHelio.y); ctx.lineTo(pVenusGeo.x, pVenusGeo.y);
-      ctx.stroke();
-
-      // Órbita y Luna Fantasma alrededor de la Tierra Fantasma
-      ctx.strokeStyle = 'rgba(229, 231, 235, 0.15)';
-      ctx.setLineDash([2, 3]);
-      ctx.beginPath(); ctx.arc(pEarthHelio.x, pEarthHelio.y, 0.22 * scale, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.strokeStyle = 'rgba(229, 231, 235, 0.7)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(pMoonHelio.x, pMoonHelio.y, 2.8, 0, Math.PI * 2); ctx.stroke();
-
-      // Fantasma Tierra Helio
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(pEarthHelio.x, pEarthHelio.y, 5, 0, Math.PI * 2); ctx.stroke();
-
-      // Fantasma Venus Helio
-      ctx.strokeStyle = '#e879f9';
-      ctx.beginPath(); ctx.arc(pVenusHelio.x, pVenusHelio.y, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.beginPath(); ctx.arc(pSun.x, pSun.y, 1.0 * scale, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(232, 121, 249, 0.22)';
+      ctx.beginPath(); ctx.arc(pSun.x, pSun.y, cur.aV * scale, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
-    // =========================================================
-    // CAPA 2: ESFERA TICÓNICA (Órbita de Venus montada sobre el Sol)
-    // =========================================================
+    // Esfera Ticónica (anillo de Venus centrado siempre en el Sol)
     if (showTycho) {
       ctx.save();
       ctx.strokeStyle = 'rgba(232, 121, 249, 0.42)';
@@ -346,74 +345,82 @@
       ctx.lineWidth = 1.4;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
-      ctx.arc(pSunGeo.x, pSunGeo.y, cur.aV * scale, 0, Math.PI * 2);
+      ctx.arc(pSun.x, pSun.y, cur.aV * scale, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
     }
 
-    // =========================================================
-    // CAPA 1: TRAZAS GEOCÉNTRICAS (Tierra fija en 0,0)
-    // =========================================================
-    if (showGeo) {
-      drawTrail(history.map(s => toScreen(s.sunGeo)), '250, 204, 21', 2.2);
-      drawTrail(history.map(s => toScreen(s.venusGeo)), '232, 121, 249', 2.3);
-      drawTrail(history.map(s => toScreen(s.moonRel)), '229, 231, 235', 1.3);
-    }
+    // Trazas dinámicas transformadas al marco de referencia actual
+    drawTrail(history.map(s => toScreen(s.sunHelio)), '250, 204, 21', 2.2);
+    drawTrail(history.map(s => toScreen(s.earthHelio)), '56, 189, 248', 2.2);
+    drawTrail(history.map(s => toScreen(s.venusHelio)), '232, 121, 249', 2.3);
+    drawTrail(history.map(s => toScreen(s.moonHelio)), '229, 231, 235', 1.3);
 
-    // Vectores de elongación desde la Tierra
-    ctx.setLineDash([3, 4]);
-    ctx.strokeStyle = 'rgba(168, 85, 247, 0.25)';
+    // Líneas visuales desde el centro activo (0,0) hacia los cuerpos para leer los grados en la brújula
+    ctx.save();
+    ctx.setLineDash([2, 4]);
+    ctx.strokeStyle = 'rgba(168, 85, 247, 0.28)';
     ctx.beginPath();
-    ctx.moveTo(cx, cy); ctx.lineTo(pSunGeo.x, pSunGeo.y);
-    ctx.moveTo(cx, cy); ctx.lineTo(pVenusGeo.x, pVenusGeo.y);
+    if (!isHelio) {
+      ctx.moveTo(cx, cy); ctx.lineTo(pSun.x, pSun.y);
+      ctx.moveTo(cx, cy); ctx.lineTo(pVenus.x, pVenus.y);
+    } else {
+      ctx.moveTo(cx, cy); ctx.lineTo(pEarth.x, pEarth.y);
+      ctx.moveTo(cx, cy); ctx.lineTo(pVenus.x, pVenus.y);
+    }
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.restore();
 
-    // Sol principal (Ticónico / Geocéntrico)
-    const glow = ctx.createRadialGradient(pSunGeo.x, pSunGeo.y, 2, pSunGeo.x, pSunGeo.y, 20);
-    glow.addColorStop(0, 'rgba(250, 204, 21, 0.9)');
+    // Sol
+    const glow = ctx.createRadialGradient(pSun.x, pSun.y, 2, pSun.x, pSun.y, 22);
+    glow.addColorStop(0, 'rgba(250, 204, 21, 0.95)');
     glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
     ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(pSunGeo.x, pSunGeo.y, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(pSun.x, pSun.y, 22, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fef08a';
-    ctx.beginPath(); ctx.arc(pSunGeo.x, pSunGeo.y, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(pSun.x, pSun.y, 8, 0, Math.PI * 2); ctx.fill();
 
-    // Tierra en el Centro con Halo Ámbar Dual (indica que también es el origen del Sol Fantasma)
-    if (showHelio) {
-      const amberGlow = ctx.createRadialGradient(cx, cy, 3, cx, cy, 19);
-      amberGlow.addColorStop(0, 'rgba(245, 158, 11, 0.75)');
-      amberGlow.addColorStop(0.55, 'rgba(245, 158, 11, 0.28)');
-      amberGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
-      ctx.fillStyle = amberGlow;
-      ctx.beginPath(); ctx.arc(cx, cy, 19, 0, Math.PI * 2); ctx.fill();
+    // Órbita local de la Luna alrededor de la Tierra
+    ctx.strokeStyle = 'rgba(229, 231, 235, 0.14)';
+    ctx.beginPath(); ctx.arc(pEarth.x, pEarth.y, 0.22 * scale, 0, Math.PI * 2); ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.arc(cx, cy, 8.5, 0, Math.PI * 2); ctx.stroke();
-    }
+    // Tierra
 
+
+    // Tierra
     ctx.fillStyle = '#38bdf8';
-    ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(pEarth.x, pEarth.y, 5.5, 0, Math.PI * 2); ctx.fill();
 
     // Venus
     ctx.fillStyle = '#e879f9';
-    ctx.beginPath(); ctx.arc(pVenusGeo.x, pVenusGeo.y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(pVenus.x, pVenus.y, 5, 0, Math.PI * 2); ctx.fill();
 
     // Luna
     ctx.fillStyle = '#e5e7eb';
-    ctx.beginPath(); ctx.arc(pMoonGeo.x, pMoonGeo.y, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(pMoon.x, pMoon.y, 3.2, 0, Math.PI * 2); ctx.fill();
 
-    // Telemetría
-    const dSun = Math.hypot(cur.sunGeo.x, cur.sunGeo.y);
-    const dVen = Math.hypot(cur.venusGeo.x, cur.venusGeo.y);
-    const dot = cur.sunGeo.x * cur.venusGeo.x + cur.sunGeo.y * cur.venusGeo.y;
-    const elong = (Math.acos(Math.max(-1, Math.min(1, dot / (dSun * dVen)))) * 180 / Math.PI);
+    // Telemetría actualizada dinámicamente según el marco activo
     const info = formatDate(dJ2000);
+    if (!isHelio) {
+      const sunGeoX = -cur.earthHelio.x, sunGeoY = -cur.earthHelio.y;
+      const venGeoX = cur.venusHelio.x - cur.earthHelio.x, venGeoY = cur.venusHelio.y - cur.earthHelio.y;
+      const lonSun = rad2deg(Math.atan2(sunGeoY, sunGeoX));
+      const lonVen = rad2deg(Math.atan2(venGeoY, venGeoX));
+      const dot = sunGeoX * venGeoX + sunGeoY * venGeoY;
+      const elong = Math.acos(Math.max(-1, Math.min(1, dot / (Math.hypot(sunGeoX, sunGeoY) * Math.hypot(venGeoX, venGeoY))))) * 180 / Math.PI;
 
-    hud.innerHTML = `<strong>FECHA:</strong> ${info.iso} | <strong>UNEX-360:</strong> Ciclo ${info.cycle}, Día ${info.day}<br>
-      <strong>ELONGACIÓN VENUS-SOL:</strong> ${elong.toFixed(1)}° (Máx. ~47.2°) | <strong>DIST. VENUS:</strong> ${dVen.toFixed(3)} UA<br>
-      <strong>LUNA:</strong> ${cur.moonRel.distKm.toLocaleString()} km`;
+      hud.innerHTML = `<strong>MARCO GEOCÉNTRICO (TIERRA EN 0,0)</strong> · ${info.iso} · UNEX-360: C${info.cycle} D${info.day}<br>
+        <strong>LONG. SOL:</strong> ${lonSun.toFixed(1)}° | <strong>LONG. VENUS:</strong> ${lonVen.toFixed(1)}° | <strong>ELONGACIÓN:</strong> ${elong.toFixed(1)}°`;
+    } else {
+      const lonEarth = rad2deg(Math.atan2(cur.earthHelio.y, cur.earthHelio.x));
+      const lonVenus = rad2deg(Math.atan2(cur.venusHelio.y, cur.venusHelio.x));
+      const rEarth = Math.hypot(cur.earthHelio.x, cur.earthHelio.y);
+      const rVenus = Math.hypot(cur.venusHelio.x, cur.venusHelio.y);
+
+      hud.innerHTML = `<strong>MARCO HELIOCÉNTRICO (SOL EN 0,0)</strong> · ${info.iso} · UNEX-360: C${info.cycle} D${info.day}<br>
+        <strong>LONG. HELIO TIERRA:</strong> ${lonEarth.toFixed(1)}° (${rEarth.toFixed(3)} UA) | <strong>LONG. HELIO VENUS:</strong> ${lonVenus.toFixed(1)}° (${rVenus.toFixed(3)} UA)`;
+    }
 
     requestAnimationFrame(loop);
   }
