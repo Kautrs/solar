@@ -3,425 +3,488 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Radar Orbital Superpuesto: Geocéntrico + Ticónico + Heliocéntrico</title>
+  <title>Radar Orbital Náutico: Luna, Venus y Júpiter</title>
   <style>
-    :root {
-      --bg: #08080c;
-      --panel: #111018;
-      --border: #262336;
-      --text: #e4e4e7;
-      --muted: #9ca3af;
-      --accent: #a855f7;
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      background: #07080d;
+      color: #e4e4e7;
+      font-family: monospace;
       display: flex;
       flex-direction: column;
       height: 100vh;
       overflow: hidden;
     }
     header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 0.65rem 1.2rem;
+      background: #10121b;
+      border-bottom: 1px solid #23283b;
+      padding: 0.6rem 1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 0.7rem;
+      gap: 0.5rem;
     }
-    .title-group h1 { font-size: 0.95rem; letter-spacing: 0.8px; color: #fff; }
-    .title-group span { font-size: 0.72rem; color: var(--muted); }
-    .controls { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+    h1 { font-size: 0.9rem; color: #fff; }
+    .controls { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
     button {
-      background: #1d1a29;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 0.35rem 0.65rem;
-      border-radius: 5px;
+      background: #181c2a;
+      color: #9ca3af;
+      border: 1px solid #23283b;
+      padding: 0.35rem 0.6rem;
+      border-radius: 4px;
       cursor: pointer;
       font-family: monospace;
       font-size: 0.75rem;
-      transition: 0.15s;
     }
-    button:hover { border-color: var(--accent); color: #fff; }
-    button.active { background: #6b21a8; border-color: var(--accent); color: #fff; font-weight: bold; }
-    button.helio-btn.active { background: #b45309; border-color: #f59e0b; }
-    label { font-size: 0.74rem; color: var(--muted); display: flex; align-items: center; gap: 0.3rem; }
-    input[type="range"] { width: 68px; accent-color: var(--accent); cursor: pointer; }
-    .workspace { position: relative; flex: 1; width: 100%; height: 100%; }
-    canvas { display: block; width: 100%; height: 100%; }
-    .hud {
+
+    button.geo.active { background: #991b1b; border-color: #ef4444; color: #fff; font-weight: bold; }
+    button.tycho.active { background: #6b21a8; border-color: #c084fc; color: #fff; font-weight: bold; }
+    button.helio.active { background: #b45309; border-color: #f59e0b; color: #fff; font-weight: bold; }
+    button.live { border-color: #10b981; color: #34d399; }
+    button.live.active { background: #065f46; border-color: #10b981; color: #fff; }
+    button.ff.active { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+    label { font-size: 0.72rem; color: #9ca3af; display: flex; align-items: center; gap: 0.25rem; }
+    input[type="range"] { width: 65px; cursor: pointer; }
+    .workspace { position: relative; flex: 1; }
+    canvas#simCanvas { display: block; width: 100%; height: 100%; }
+    .hud, .legend {
       position: absolute;
-      bottom: 1rem;
-      left: 1rem;
-      background: rgba(17, 16, 24, 0.9);
-      border: 1px solid var(--border);
-      padding: 0.8rem 1rem;
-      border-radius: 8px;
-      font-size: 0.75rem;
-      line-height: 1.6;
-      pointer-events: none;
-    }
-    .hud strong { color: var(--accent); }
-    .legend {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      background: rgba(17, 16, 24, 0.88);
-      border: 1px solid var(--border);
-      padding: 0.7rem 0.9rem;
-      border-radius: 8px;
+      background: rgba(16, 18, 27, 0.92);
+      border: 1px solid #23283b;
+      padding: 0.65rem 0.85rem;
+      border-radius: 6px;
       font-size: 0.73rem;
       line-height: 1.55;
       pointer-events: none;
     }
-    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .hud { bottom: 1rem; left: 1rem; }
+    .legend { top: 1rem; right: 1rem; }
+    .scopes {
+      position: absolute;
+      bottom: 1rem;
+      right: 1rem;
+      display: flex;
+      gap: 0.55rem;
+      pointer-events: none;
+    }
+    .scope-box {
+      background: rgba(16, 18, 27, 0.92);
+      border: 1px solid #23283b;
+      border-radius: 6px;
+      padding: 0.45rem;
+      text-align: center;
+      font-size: 0.7rem;
+    }
+    .scope-box canvas { display: block; margin: 0.25rem auto; background: #05060a; border-radius: 4px; }
   </style>
 </head>
 <body>
 
+
 <header>
-  <div class="title-group">
-    <h1>RADAR ORBITAL SUPERPUESTO (3 CAPAS EN 1)</h1>
-    <span>Geocéntrico + Esfera Ticónica + Holograma Heliocéntrico</span>
-  </div>
+  <h1 id="mainTitle">RADAR ORBITAL: LISTÓN GEOCÉNTRICO (ROJO) + ÓRBITA SOLAR (VIOLETA)</h1>
   <div class="controls">
-    <button id="btnLayerGeo" class="active">1. GEOCÉNTRICO</button>
-    <button id="btnLayerTycho" class="active">2. ESFERA TICÓNICA</button>
-    <button id="btnLayerHelio" class="helio-btn active">3. FANTASMA HELIO</button>
-    <button id="btnPlay" class="active">⏸</button>
-    <button id="btnReset">↺</button>
-    <label>Vel:
-      <input type="range" id="speedRange" min="0.2" max="35" step="0.2" value="4">
-      <span id="speedVal">4.0</span>
-    </label>
-    <label>Estela:
-      <input type="range" id="trailRange" min="60" max="1000" step="20" value="400">
-    </label>
-    <label>Opacidad:
-      <input type="range" id="alphaRange" min="0.1" max="1.0" step="0.05" value="0.7">
-    </label>
+    <button id="btnGeo" class="geo active">1. LISTÓN GEOCÉNTRICO (ROJO)</button>
+    <button id="btnTycho" class="tycho active">2. ÓRBITA SOLAR (VIOLETA)</button>
+    <button id="btnHelio" class="helio">3. MARCO HELIOCÉNTRICO</button>
+    <button id="btnLive" class="live active">● EN VIVO 1:1</button>
+    <button id="btnFF" class="ff">⏩ AVANZAR</button>
+    <button id="btnZoomOut">-</button>
+    <button id="btnZoomIn">+</button>
+    <label>Vel: <input type="range" id="speedRange" min="1" max="60" step="1" value="15"></label>
+    <label>Estela: <input type="range" id="trailRange" min="30" max="120" step="5" value="90"><span id="trailVal">90d</span></label>
   </div>
 </header>
 
 <div class="workspace">
   <canvas id="simCanvas"></canvas>
-  <div class="legend">
-    <div><span class="dot" style="background:#38bdf8; box-shadow:0 0 8px #f59e0b;"></span>Origen Dual (Tierra Geo / Sol Helio Ámbar)</div>
-    <div><span class="dot" style="background:#facc15; box-shadow:0 0 6px #facc15;"></span>Sol (Centro Ticónico)</div>
-    <div><span class="dot" style="background:#e879f9;"></span>Venus (Trayectoria Geocéntrica)</div>
-    <div><span class="dot" style="background:rgba(56,189,248,0.45); border:1px dashed #38bdf8;"></span>Sistema Tierra-Luna Fantasma (Helio)</div>
+  <div class="legend" id="legendBox"></div>
+  <div class="hud" id="hudData">Sincronizando efemérides...</div>
+  <div class="scopes">
+    <div class="scope-box">
+      <div>FASE LUNA</div>
+      <canvas id="moonScope" width="76" height="76"></canvas>
+      <div id="moonPhaseTxt">--</div>
+    </div>
+    <div class="scope-box">
+      <div>FASE VENUS</div>
+      <canvas id="venusScope" width="76" height="76"></canvas>
+      <div id="venusPhaseTxt">--</div>
+    </div>
+    <div class="scope-box">
+      <div>JÚPITER + LUNAS</div>
+      <canvas id="jupiterScope" width="110" height="76"></canvas>
+      <div id="jupiterPhaseTxt">--</div>
+    </div>
   </div>
-  <div class="hud" id="hudData">Cargando efemérides...</div>
 </div>
-
-
-
 
 
 <script>
   const canvas = document.getElementById('simCanvas');
   const ctx = canvas.getContext('2d');
+  const moonCtx = document.getElementById('moonScope').getContext('2d');
+  const venusCtx = document.getElementById('venusScope').getContext('2d');
+  const jupCtx = document.getElementById('jupiterScope').getContext('2d');
   const hud = document.getElementById('hudData');
+  const legendBox = document.getElementById('legendBox');
+  const mainTitle = document.getElementById('mainTitle');
+  const moonPhaseTxt = document.getElementById('moonPhaseTxt');
+  const venusPhaseTxt = document.getElementById('venusPhaseTxt');
+  const jupiterPhaseTxt = document.getElementById('jupiterPhaseTxt');
+  const trailVal = document.getElementById('trailVal');
 
-  const btnLayerGeo = document.getElementById('btnLayerGeo');
-  const btnLayerTycho = document.getElementById('btnLayerTycho');
-  const btnLayerHelio = document.getElementById('btnLayerHelio');
-  const btnPlay = document.getElementById('btnPlay');
-  const btnReset = document.getElementById('btnReset');
+  const btnGeo = document.getElementById('btnGeo');
+  const btnTycho = document.getElementById('btnTycho');
+  const btnHelio = document.getElementById('btnHelio');
+  const btnLive = document.getElementById('btnLive');
+  const btnFF = document.getElementById('btnFF');
+  const btnZoomIn = document.getElementById('btnZoomIn');
+  const btnZoomOut = document.getElementById('btnZoomOut');
   const speedRange = document.getElementById('speedRange');
-  const speedVal = document.getElementById('speedVal');
   const trailRange = document.getElementById('trailRange');
-  const alphaRange = document.getElementById('alphaRange');
 
-  btnLayerHelio.textContent = '3. MARCO HELIO';
+  let showGeoRibbon = true, showSolarOrbit = true, isHelio = false;
+  let frameBlend = 0.0, fastForward = false, daysPerSec = 15.0;
+  let maxDaysHistory = 90, zoomLevel = 1.0;
+  const MAX_JUPITER_DAYS = 120;
 
-  // Estados: 'geo' (Tierra fija) o 'helio' (Sol fijo), más capa opcional de Esfera Ticónica
-  let isHelio = false;
-  let frameBlend = 0.0; // 0.0 = Tierra en (0,0) | 1.0 = Sol en (0,0)
-  let showTycho = true;
-  let running = true;
-  let daysPerSec = 4.0;
-  let maxTrail = 400;
-  let trailAlpha = 0.7;
-  const INITIAL_DAYS_J2000 = 9844.5;
-  let dJ2000 = INITIAL_DAYS_J2000;
-  let history = [];
-
-  function syncButtons() {
-    btnLayerGeo.classList.toggle('active', !isHelio);
-    btnLayerHelio.classList.toggle('active', isHelio);
-    btnLayerTycho.classList.toggle('active', showTycho);
+  function getRealJ2000() {
+    return (Date.now() + 69500 - Date.UTC(2000, 0, 1, 12, 0, 0)) / 86400000;
   }
-  syncButtons();
 
-  function resize() {
-    canvas.width = canvas.parentElement.clientWidth;
-    canvas.height = canvas.parentElement.clientHeight;
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
-  btnLayerGeo.onclick = () => { isHelio = false; syncButtons(); };
-  btnLayerHelio.onclick = () => { isHelio = true; syncButtons(); };
-  btnLayerTycho.onclick = () => { showTycho = !showTycho; syncButtons(); };
-
-  btnPlay.onclick = () => {
-    running = !running;
-    btnPlay.textContent = running ? '⏸' : '▶';
-    btnPlay.classList.toggle('active', running);
-  };
-  btnReset.onclick = () => { dJ2000 = INITIAL_DAYS_J2000; history = []; };
-  speedRange.oninput = () => { daysPerSec = parseFloat(speedRange.value); speedVal.textContent = daysPerSec.toFixed(1); };
-  trailRange.oninput = () => { maxTrail = parseInt(trailRange.value); };
-  alphaRange.oninput = () => { trailAlpha = parseFloat(alphaRange.value); };
-
-  function solveKepler(M, e) {
-    let E = M + e * Math.sin(M) * (1.0 + e * Math.cos(M));
-    for (let i = 0; i < 8; i++) {
-      const f = E - e * Math.sin(E) - M;
-      const fPrime = 1.0 - e * Math.cos(E);
-      E = E - f / fPrime;
-    }
-    return E;
-  }
+  let simD = getRealJ2000(), venusHistory = [], jupiterHistory = [];
+  function resize() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; }
+  window.addEventListener('resize', resize); resize();
   function deg2rad(deg) { return (deg % 360) * Math.PI / 180; }
   function rad2deg(rad) { return ((rad * 180 / Math.PI) % 360 + 360) % 360; }
 
-  function computeState(d) {
-    const aE = 1.00000011;
-    const eE = 0.01671022 - 0.00000000104 * d;
-    const wE = deg2rad(102.94719 + 0.00000898 * d);
-    const ME = deg2rad(357.52911 + 0.9856002817 * d);
-    const EE = solveKepler(ME, eE);
-    const xvE = aE * (Math.cos(EE) - eE);
-    const yvE = aE * (Math.sqrt(1 - eE * eE) * Math.sin(EE));
-    const vE = Math.atan2(yvE, xvE);
-    const rE = Math.hypot(xvE, yvE);
-    const earthHelio = { x: rE * Math.cos(vE + wE), y: rE * Math.sin(vE + wE) };
 
-    const aV = 0.72333199;
-    const eV = 0.00677323 - 0.00000000135 * d;
-    const wV = deg2rad(131.53298 + 0.00000015 * d);
-    const MV = deg2rad(50.41610 + 1.602130344 * d);
-    const EV = solveKepler(MV, eV);
-    const xvV = aV * (Math.cos(EV) - eV);
-    const yvV = aV * (Math.sqrt(1 - eV * eV) * Math.sin(EV));
-    const vV = Math.atan2(yvV, xvV);
-    const rV = Math.hypot(xvV, yvV);
-    const venusHelio = { x: rV * Math.cos(vV + wV), y: rV * Math.sin(vV + wV) };
 
-    const eM = 0.0549;
-    const wM = deg2rad(318.15 + 0.1643573223 * d);
-    const MM = deg2rad(134.963 + 13.0649929509 * d);
-    const EM = solveKepler(MM, eM);
-    const rMoonNorm = 1.0 - eM * Math.cos(EM);
-    const vM = Math.atan2(Math.sqrt(1 - eM * eM) * Math.sin(EM), Math.cos(EM) - eM);
-    const rMoonVisual = 0.22 * rMoonNorm;
-    const moonRel = {
-      x: rMoonVisual * Math.cos(vM + wM),
-      y: rMoonVisual * Math.sin(vM + wM),
-      distKm: Math.round(384400 * rMoonNorm)
-    };
+  function solveKepler(M, e) {
+    let E = M + e * Math.sin(M) * (1 + e * Math.cos(M));
+    for (let i = 0; i < 8; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    return E;
+  }
 
+  function ecliptic3D(a, e, incDeg, nodeDeg, periDeg, meanAnomDeg) {
+    const E = solveKepler(deg2rad(meanAnomDeg), e);
+    const xv = a * (Math.cos(E) - e), yv = a * (Math.sqrt(1 - e * e) * Math.sin(E));
+    const v = Math.atan2(yv, xv), r = Math.hypot(xv, yv);
+    const N = deg2rad(nodeDeg), i = deg2rad(incDeg), u = v + deg2rad(periDeg);
     return {
-      earthHelio,
-      venusHelio,
-      moonHelio: { x: earthHelio.x + moonRel.x, y: earthHelio.y + moonRel.y },
-      sunHelio: { x: 0, y: 0 },
-      aV
+      x: r * (Math.cos(N) * Math.cos(u) - Math.sin(N) * Math.sin(u) * Math.cos(i)),
+      y: r * (Math.sin(N) * Math.cos(u) + Math.cos(N) * Math.sin(u) * Math.cos(i)),
+      r
     };
   }
 
-  function drawTrail(points, rgb, maxW) {
-    if (points.length < 2) return;
-    for (let i = 1; i < points.length; i++) {
-      const ratio = i / points.length;
-      const alpha = Math.pow(ratio, 1.5) * trailAlpha;
+  function rawPositions(d) {
+    const wE = 282.9404 + 4.70935e-5 * d, ME = 356.0470 + 0.9856002585 * d;
+    const earthHelio = ecliptic3D(1.00000011, 0.016709 - 1.151e-9 * d, 0, 0, wE, ME);
+
+    const aV = 0.723330;
+    const venusHelio = ecliptic3D(aV, 0.006773 - 1.302e-9 * d, 3.3946, 76.6799 + 2.4659e-5 * d, 54.8910 + 1.38374e-5 * d, 48.0052 + 1.6021302244 * d);
+    const venusGeo = { x: venusHelio.x - earthHelio.x, y: venusHelio.y - earthHelio.y };
+
+    const aJReal = 5.202561, jupScale = 1.55 / aJReal;
+    const jupReal = ecliptic3D(aJReal, 0.048498, 1.3030, 100.4542 + 2.76854e-5 * d, 273.8777 + 1.64505e-5 * d, 19.8950 + 0.0830853001 * d);
+    const jupiterHelio = { x: jupReal.x * jupScale, y: jupReal.y * jupScale };
+    const jupiterGeo = {
+      x: jupiterHelio.x - earthHelio.x, y: jupiterHelio.y - earthHelio.y,
+      realDistUA: Math.hypot(jupReal.x - earthHelio.x, jupReal.y - earthHelio.y),
+      realLonDeg: rad2deg(Math.atan2(jupReal.y - earthHelio.y, jupReal.x - earthHelio.x))
+    };
+
+    const NM = 125.1228 - 0.0529538083 * d, wM = 318.0634 + 0.1643573223 * d, MM = 115.3654 + 13.0649929509 * d;
+    const moonBase = ecliptic3D(60.2666, 0.0549, 5.1454, NM, wM, MM);
+    const D = deg2rad((NM + wM + MM) - (wE + ME)), Mm = deg2rad(MM), Ms = deg2rad(ME);
+    const dLonM = -1.274 * Math.sin(Mm - 2 * D) + 0.658 * Math.sin(2 * D) - 0.186 * Math.sin(Ms) - 0.347 * Math.sin(D);
+    const lonM = Math.atan2(moonBase.y, moonBase.x) + deg2rad(dLonM);
+    const moonRel = { x: 0.24 * Math.cos(lonM), y: 0.24 * Math.sin(lonM) };
+
+    return { d, earthHelio, venusHelio, venusGeo, jupiterHelio, jupiterGeo, moonRel, moonHelio: { x: earthHelio.x + moonRel.x, y: earthHelio.y + moonRel.y }, sunHelio: { x: 0, y: 0 }, aV, aJVisual: 1.55 };
+  }
+
+
+  function computeState(d) {
+    const p = rawPositions(d), prev = rawPositions(d - 0.5);
+    let dLonV = rad2deg(Math.atan2(p.venusGeo.y, p.venusGeo.x)) - rad2deg(Math.atan2(prev.venusGeo.y, prev.venusGeo.x));
+    if (dLonV > 180) dLonV -= 360; if (dLonV < -180) dLonV += 360;
+    let dLonJ = p.jupiterGeo.realLonDeg - prev.jupiterGeo.realLonDeg;
+    if (dLonJ > 180) dLonJ -= 360; if (dLonJ < -180) dLonJ += 360;
+    return { ...p, isRetro: dLonV < 0, isJupRetro: dLonJ < 0 };
+  }
+
+  function rebuildHistory(centerD) {
+    venusHistory = [];
+    const sV = Math.max(120, Math.round(maxDaysHistory * 4));
+    for (let i = sV; i >= 0; i--) venusHistory.push(computeState(centerD - (maxDaysHistory * i / sV)));
+    jupiterHistory = [];
+    for (let i = 240; i >= 0; i--) jupiterHistory.push(computeState(centerD - (MAX_JUPITER_DAYS * i / 240)));
+  }
+  rebuildHistory(simD);
+
+  function syncUI() {
+    btnGeo.classList.toggle('active', showGeoRibbon && !isHelio);
+    btnTycho.classList.toggle('active', showSolarOrbit || isHelio);
+    btnHelio.classList.toggle('active', isHelio);
+    btnLive.classList.toggle('active', !fastForward);
+    btnFF.classList.toggle('active', fastForward);
+    mainTitle.textContent = isHelio ? 'MAPA DEL SISTEMA SOLAR (HELIOCÉNTRICO)' : (showGeoRibbon ? 'RADAR GEOCÉNTRICO: VENUS (ROJO) + JÚPITER (NARANJA) + SOLAR (VIOLETA)' : 'VISTA SOLAR / TICÓNICA PURA (VIOLETA)');
+    legendBox.innerHTML = !isHelio
+      ? '<div>● <span style="color:#38bdf8">Tierra / Barco (0,0)</span></div><div>● <span style="color:#facc15">Sol</span></div>' + (showGeoRibbon ? '<div>━ <span style="color:#ef4444">Venus</span> / <span style="color:#fb923c">Júpiter (120d)</span> / <span style="color:#fbbf24">Retrógrado</span></div>' : '') + (showSolarOrbit ? '<div>◌ <span style="color:#c084fc">Órbitas Violetas (Solares)</span></div>' : '')
+      : '<div>● <span style="color:#facc15">Sol (0,0)</span></div><div>● <span style="color:#38bdf8">Tierra + Luna</span></div><div>◌ <span style="color:#c084fc">Órbitas Venus y Júpiter</span></div>';
+  }
+  syncUI();
+
+  btnGeo.onclick = () => { isHelio = false; showGeoRibbon = !showGeoRibbon; if (!showGeoRibbon && !showSolarOrbit) showSolarOrbit = true; syncUI(); };
+  btnTycho.onclick = () => { isHelio = false; showSolarOrbit = !showSolarOrbit; if (!showGeoRibbon && !showSolarOrbit) showGeoRibbon = true; syncUI(); };
+  btnHelio.onclick = () => { isHelio = !isHelio; syncUI(); };
+  function returnToLive() { fastForward = false; simD = getRealJ2000(); rebuildHistory(simD); syncUI(); }
+  btnLive.onclick = returnToLive;
+  btnFF.onclick = () => { if (fastForward) returnToLive(); else { fastForward = true; syncUI(); } };
+  btnZoomIn.onclick = () => { zoomLevel = Math.min(3.5, zoomLevel * 1.25); };
+  btnZoomOut.onclick = () => { zoomLevel = Math.max(0.45, zoomLevel / 1.25); };
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomLevel = Math.max(0.45, Math.min(3.5, zoomLevel * (e.deltaY < 0 ? 1.12 : 0.89))); }, { passive: false });
+  speedRange.oninput = () => { daysPerSec = parseFloat(speedRange.value); };
+  trailRange.oninput = () => { maxDaysHistory = parseInt(trailRange.value); trailVal.textContent = maxDaysHistory + 'd'; rebuildHistory(simD); };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  function drawRibbon(hist, key, cx, cy, scale, colNorm, retroKey, wNorm) {
+    if (hist.length < 2) return;
+    for (let i = 1; i < hist.length; i++) {
+      const g1 = hist[i - 1][key], g2 = hist[i][key], ratio = i / hist.length, retro = hist[i][retroKey];
       ctx.beginPath();
-      ctx.moveTo(points[i - 1].x, points[i - 1].y);
-      ctx.lineTo(points[i].x, points[i].y);
-      ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = Math.max(0.7, ratio * maxW);
+      ctx.moveTo(cx + g1.x * scale, cy - g1.y * scale);
+      ctx.lineTo(cx + g2.x * scale, cy - g2.y * scale);
+      ctx.strokeStyle = 'rgba(' + (retro ? '251,191,36,' : colNorm) + (0.35 + ratio * 0.65).toFixed(3) + ')';
+      ctx.lineWidth = retro ? wNorm + 1.8 : wNorm;
       ctx.stroke();
     }
+    const start = hist[0][key];
+    const sx = cx + start.x * scale, sy = cy - start.y * scale;
+    ctx.fillStyle = 'rgba(' + colNorm + '0.95)';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  function formatDate(d) {
-    const ms = Date.UTC(2000, 0, 1, 12, 0, 0) + d * 86400000;
-    const iso = new Date(ms).toISOString().split('T')[0];
-    const unixDays = ms / 86400000;
-    const cycle = Math.floor(unixDays / 360) + 1;
-    const day = Math.floor(((unixDays % 360) + 360) % 360) + 1;
-    return { iso, cycle, day };
+  function drawPhaseDisc(tCtx, illum, isWaxing, r, hex) {
+    const w = tCtx.canvas.width, h = tCtx.canvas.height, cx = w / 2, cy = h / 2;
+    tCtx.clearRect(0, 0, w, h);
+    const pa = Math.acos(Math.max(-1, Math.min(1, 1 - 2 * illum))), sx = (isWaxing ? 1 : -1) * Math.sin(pa), sz = -Math.cos(pa);
+    const cr = parseInt(hex.slice(1, 3), 16), cg = parseInt(hex.slice(3, 5), 16), cb = parseInt(hex.slice(5, 7), 16);
+    const img = tCtx.createImageData(w, h), d = img.data;
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const dx = px - cx, dy = py - cy;
+      if (dx * dx + dy * dy <= r * r) {
+        const idx = (py * w + px) * 4, nx = dx / r, ny = dy / r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+        const dot = nx * sx + nz * sz, sh = dot > 0 ? 0.25 + 0.75 * Math.pow(dot, 0.6) : 0.1;
+        d[idx] = cr * sh; d[idx + 1] = cg * sh; d[idx + 2] = cb * sh; d[idx + 3] = 255;
+      }
+    }
+    tCtx.putImageData(img, 0, 0);
+    tCtx.strokeStyle = 'rgba(255,255,255,0.25)'; tCtx.beginPath(); tCtx.arc(cx, cy, r, 0, Math.PI * 2); tCtx.stroke();
   }
+
+  function drawJupiterScope(d, distUA) {
+    const w = jupCtx.canvas.width, h = jupCtx.canvas.height, cx = w / 2, cy = h / 2;
+    jupCtx.clearRect(0, 0, w, h);
+    // 4 Lunas Galileanas (Ío, Europa, Ganímedes, Calisto) con periodos sinódicos reales
+    const moons = [
+      { n: 'I', a: 15, p: 1.769138, l0: 106.0, c: '#fef08a' },
+      { n: 'E', a: 23, p: 3.551181, l0: 175.0, c: '#bae6fd' },
+      { n: 'G', a: 34, p: 7.154553, l0: 120.0, c: '#e5e7eb' },
+      { n: 'C', a: 48, p: 16.689018, l0: 84.0, c: '#cbd5e1' }
+    ];
+    moons.forEach(m => {
+      const ang = deg2rad(m.l0 + (360 / m.p) * d);
+      const mx = cx + Math.sin(ang) * m.a, inFront = Math.cos(ang) > 0;
+      if (!inFront || Math.abs(mx - cx) > 10) {
+        jupCtx.fillStyle = m.c; jupCtx.beginPath(); jupCtx.arc(mx, cy, 2.2, 0, Math.PI * 2); jupCtx.fill();
+        jupCtx.font = '8px monospace'; jupCtx.fillText(m.n, mx - 2, cy - 6);
+      }
+    });
+    // Disco de Júpiter con bandas ecuatoriales
+    jupCtx.fillStyle = '#fdba74'; jupCtx.beginPath(); jupCtx.arc(cx, cy, 10, 0, Math.PI * 2); jupCtx.fill();
+    jupCtx.fillStyle = '#9a3412'; jupCtx.fillRect(cx - 9, cy - 3.5, 18, 2); jupCtx.fillRect(cx - 9, cy + 1.5, 18, 2);
+    jupiterPhaseTxt.textContent = distUA.toFixed(2) + ' UA · I E G C';
+  }
+
 
   let lastTime = performance.now();
 
+
+
+
+
+
+
+
+
+
+
+
   function loop(now) {
-    const dtSec = Math.min(0.1, (now - lastTime) / 1000);
-    lastTime = now;
+    const dt = Math.min(0.1, (now - lastTime) / 1000); lastTime = now;
+    frameBlend += ((isHelio ? 1 : 0) - frameBlend) * Math.min(1, dt * 6.5);
+    if (Math.abs((isHelio ? 1 : 0) - frameBlend) < 0.001) frameBlend = isHelio ? 1 : 0;
 
-    // Transición suave del origen entre Tierra (0.0) y Sol (1.0)
-    const targetBlend = isHelio ? 1.0 : 0.0;
-    frameBlend += (targetBlend - frameBlend) * Math.min(1, dtSec * 6.5);
-    if (Math.abs(targetBlend - frameBlend) < 0.001) frameBlend = targetBlend;
-
-    if (running) {
-      const steps = Math.max(1, Math.ceil(daysPerSec * dtSec * 4));
-      const stepDays = (daysPerSec * dtSec) / steps;
-      for (let s = 0; s < steps; s++) {
-        dJ2000 += stepDays;
-        history.push(computeState(dJ2000));
-      }
-      while (history.length > maxTrail) history.shift();
+    if (!fastForward) {
+      simD = getRealJ2000();
+      if (venusHistory.length && simD - venusHistory[venusHistory.length - 1].d > 0.25) { venusHistory.push(computeState(simD)); while (simD - venusHistory[0].d > maxDaysHistory) venusHistory.shift(); }
+      if (jupiterHistory.length && simD - jupiterHistory[jupiterHistory.length - 1].d > 0.5) { jupiterHistory.push(computeState(simD)); while (simD - jupiterHistory[0].d > MAX_JUPITER_DAYS) jupiterHistory.shift(); }
+    } else {
+      const dD = daysPerSec * dt, steps = Math.max(1, Math.ceil(dD / 0.25)), sD = dD / steps;
+      for (let s = 0; s < steps; s++) { simD += sD; const st = computeState(simD); venusHistory.push(st); if (!jupiterHistory.length || simD - jupiterHistory[jupiterHistory.length - 1].d >= 0.5) jupiterHistory.push(st); }
+      while (venusHistory.length > 1 && simD - venusHistory[0].d > maxDaysHistory) venusHistory.shift();
+      while (jupiterHistory.length > 1 && simD - jupiterHistory[0].d > MAX_JUPITER_DAYS) jupiterHistory.shift();
     }
 
-    ctx.fillStyle = '#08080c';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#07080d'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const cx = canvas.width / 2, cy = canvas.height / 2, scale = Math.min(canvas.width, canvas.height) * 0.24 * zoomLevel;
+    const cur = computeState(simD), ox = cur.earthHelio.x * (1 - frameBlend), oy = cur.earthHelio.y * (1 - frameBlend);
+    const toScreen = pt => ({ x: cx + (pt.x - ox) * scale, y: cy - (pt.y - oy) * scale });
 
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
-    const scale = Math.min(canvas.width, canvas.height) * 0.24;
+    const rComp = 1.82 * scale, colC = isHelio ? '245,158,11' : '56,189,248';
+    ctx.strokeStyle = 'rgba(' + colC + ',0.3)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, rComp, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = isHelio ? '#fbbf24' : '#bae6fd'; ctx.font = '10px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let deg = 0; deg < 360; deg += 30) { const rad = deg2rad(deg); ctx.fillText(deg + '°', cx + Math.cos(rad) * (rComp + 16), cy - Math.sin(rad) * (rComp + 16)); }
 
-    const cur = computeState(dJ2000);
-    // Origen dinámico: (1 - frameBlend) * Tierra + frameBlend * Sol(0,0)
-    const originX = cur.earthHelio.x * (1.0 - frameBlend);
-    const originY = cur.earthHelio.y * (1.0 - frameBlend);
+    const pSun = toScreen(cur.sunHelio), pEarth = toScreen(cur.earthHelio), pVenus = toScreen(cur.venusHelio), pJup = toScreen(cur.jupiterHelio), pMoon = toScreen(cur.moonHelio);
+    if (frameBlend > 0.05) { ctx.save(); ctx.globalAlpha = frameBlend; ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(56,189,248,0.4)'; ctx.beginPath(); ctx.arc(pSun.x, pSun.y, scale, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 
-    const toScreen = pt => ({
-      x: cx + (pt.x - originX) * scale,
-      y: cy - (pt.y - originY) * scale
-    });
 
-    // Brújula exterior 360° centrada en el marco activo
-    const compassR = 1.82 * scale;
-    ctx.strokeStyle = isHelio ? 'rgba(245, 158, 11, 0.16)' : 'rgba(56, 189, 248, 0.14)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(cx, cy, compassR, 0, Math.PI * 2); ctx.stroke();
 
-    // Ejes cardinales suaves en el centro (0,0)
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-    ctx.beginPath();
-    ctx.moveTo(cx - compassR, cy); ctx.lineTo(cx + compassR, cy);
-    ctx.moveTo(cx, cy - compassR); ctx.lineTo(cx, cy + compassR);
-    ctx.stroke();
 
-    ctx.fillStyle = isHelio ? 'rgba(251, 191, 36, 0.7)' : 'rgba(161, 161, 170, 0.6)';
-    ctx.font = '10px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    for (let deg = 0; deg < 360; deg += 30) {
-      const rad = deg2rad(deg);
-      ctx.fillText(deg + '°', cx + Math.cos(rad) * (compassR + 16), cy - Math.sin(rad) * (compassR + 16));
-    }
 
-    const pSun = toScreen(cur.sunHelio);
-    const pEarth = toScreen(cur.earthHelio);
-    const pVenus = toScreen(cur.venusHelio);
-    const pMoon = toScreen(cur.moonHelio);
-
-    // Anillos orbitales de referencia en Modo Heliocéntrico
-    if (frameBlend > 0.05) {
+    if (showSolarOrbit || isHelio) {
       ctx.save();
-      ctx.globalAlpha = frameBlend;
-      ctx.setLineDash([3, 5]);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-      ctx.beginPath(); ctx.arc(pSun.x, pSun.y, 1.0 * scale, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = 'rgba(232, 121, 249, 0.22)';
-      ctx.beginPath(); ctx.arc(pSun.x, pSun.y, cur.aV * scale, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(192,132,252,0.7)';
+      ctx.lineWidth = 1.6;
+      // Órbita real de Venus (360° en 224.7 días) y Júpiter (360° en 4332.6 días)
+      [224.701, 4332.59].forEach((period, idx) => {
+        ctx.beginPath();
+        for (let step = 0; step <= 180; step++) {
+          const st = rawPositions(simD - (period * step / 180));
+          const pt = toScreen(idx === 0 ? st.venusHelio : st.jupiterHelio);
+          if (step === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      });
       ctx.restore();
     }
 
-    // Esfera Ticónica (anillo de Venus centrado siempre en el Sol)
-    if (showTycho) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(232, 121, 249, 0.42)';
-      ctx.fillStyle = 'rgba(232, 121, 249, 0.04)';
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.arc(pSun.x, pSun.y, cur.aV * scale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+
+
+
+
+
+
+
+    if (!isHelio && showGeoRibbon && frameBlend < 0.2) {
+      drawRibbon(venusHistory, 'venusGeo', cx, cy, scale, '239,68,68,', 'isRetro', 2.8);
+      drawRibbon(jupiterHistory, 'jupiterGeo', cx, cy, scale, '249,115,22,', 'isJupRetro', 3.4);
+    } else if (isHelio && frameBlend > 0.8) {
+      drawRibbon(venusHistory, 'venusHelio', cx, cy, scale, '232,121,249,', 'isRetro', 2.4);
+      drawRibbon(jupiterHistory, 'jupiterHelio', cx, cy, scale, '249,115,22,', 'isJupRetro', 3.4);
     }
 
-    // Trazas dinámicas transformadas al marco de referencia actual
-    drawTrail(history.map(s => toScreen(s.sunHelio)), '250, 204, 21', 2.2);
-    drawTrail(history.map(s => toScreen(s.earthHelio)), '56, 189, 248', 2.2);
-    drawTrail(history.map(s => toScreen(s.venusHelio)), '232, 121, 249', 2.3);
-    drawTrail(history.map(s => toScreen(s.moonHelio)), '229, 231, 235', 1.3);
 
-    // Líneas visuales desde el centro activo (0,0) hacia los cuerpos para leer los grados en la brújula
-    ctx.save();
-    ctx.setLineDash([2, 4]);
-    ctx.strokeStyle = 'rgba(168, 85, 247, 0.28)';
-    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(229,231,235,0.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(pEarth.x, pEarth.y, 0.24 * scale, 0, Math.PI * 2); ctx.stroke();
+
+
+
+
+
+
     if (!isHelio) {
-      ctx.moveTo(cx, cy); ctx.lineTo(pSun.x, pSun.y);
-      ctx.moveTo(cx, cy); ctx.lineTo(pVenus.x, pVenus.y);
-    } else {
-      ctx.moveTo(cx, cy); ctx.lineTo(pEarth.x, pEarth.y);
-      ctx.moveTo(cx, cy); ctx.lineTo(pVenus.x, pVenus.y);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // Sol
-    const glow = ctx.createRadialGradient(pSun.x, pSun.y, 2, pSun.x, pSun.y, 22);
-    glow.addColorStop(0, 'rgba(250, 204, 21, 0.95)');
-    glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(pSun.x, pSun.y, 22, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath(); ctx.arc(pSun.x, pSun.y, 8, 0, Math.PI * 2); ctx.fill();
-
-    // Órbita local de la Luna alrededor de la Tierra
-    ctx.strokeStyle = 'rgba(229, 231, 235, 0.14)';
-    ctx.beginPath(); ctx.arc(pEarth.x, pEarth.y, 0.22 * scale, 0, Math.PI * 2); ctx.stroke();
-
-    // Tierra
-
-
-    // Tierra
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath(); ctx.arc(pEarth.x, pEarth.y, 5.5, 0, Math.PI * 2); ctx.fill();
-
-    // Venus
-    ctx.fillStyle = '#e879f9';
-    ctx.beginPath(); ctx.arc(pVenus.x, pVenus.y, 5, 0, Math.PI * 2); ctx.fill();
-
-    // Luna
-    ctx.fillStyle = '#e5e7eb';
-    ctx.beginPath(); ctx.arc(pMoon.x, pMoon.y, 3.2, 0, Math.PI * 2); ctx.fill();
-
-    // Telemetría actualizada dinámicamente según el marco activo
-    const info = formatDate(dJ2000);
-    if (!isHelio) {
-      const sunGeoX = -cur.earthHelio.x, sunGeoY = -cur.earthHelio.y;
-      const venGeoX = cur.venusHelio.x - cur.earthHelio.x, venGeoY = cur.venusHelio.y - cur.earthHelio.y;
-      const lonSun = rad2deg(Math.atan2(sunGeoY, sunGeoX));
-      const lonVen = rad2deg(Math.atan2(venGeoY, venGeoX));
-      const dot = sunGeoX * venGeoX + sunGeoY * venGeoY;
-      const elong = Math.acos(Math.max(-1, Math.min(1, dot / (Math.hypot(sunGeoX, sunGeoY) * Math.hypot(venGeoX, venGeoY))))) * 180 / Math.PI;
-
-      hud.innerHTML = `<strong>MARCO GEOCÉNTRICO (TIERRA EN 0,0)</strong> · ${info.iso} · UNEX-360: C${info.cycle} D${info.day}<br>
-        <strong>LONG. SOL:</strong> ${lonSun.toFixed(1)}° | <strong>LONG. VENUS:</strong> ${lonVen.toFixed(1)}° | <strong>ELONGACIÓN:</strong> ${elong.toFixed(1)}°`;
-    } else {
-      const lonEarth = rad2deg(Math.atan2(cur.earthHelio.y, cur.earthHelio.x));
-      const lonVenus = rad2deg(Math.atan2(cur.venusHelio.y, cur.venusHelio.x));
-      const rEarth = Math.hypot(cur.earthHelio.x, cur.earthHelio.y);
-      const rVenus = Math.hypot(cur.venusHelio.x, cur.venusHelio.y);
-
-      hud.innerHTML = `<strong>MARCO HELIOCÉNTRICO (SOL EN 0,0)</strong> · ${info.iso} · UNEX-360: C${info.cycle} D${info.day}<br>
-        <strong>LONG. HELIO TIERRA:</strong> ${lonEarth.toFixed(1)}° (${rEarth.toFixed(3)} UA) | <strong>LONG. HELIO VENUS:</strong> ${lonVenus.toFixed(1)}° (${rVenus.toFixed(3)} UA)`;
+      const aS = Math.atan2(pSun.y - cy, pSun.x - cx), aV = Math.atan2(pVenus.y - cy, pVenus.x - cx);
+      let diff = aV - aS; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+      ctx.fillStyle = 'rgba(168,85,247,0.14)'; ctx.strokeStyle = 'rgba(192,132,252,0.75)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 50, aS, aS + diff, diff < 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e9d5ff'; ctx.fillText(Math.abs(diff * 180 / Math.PI).toFixed(1) + '°', cx + Math.cos(aS + diff / 2) * 68, cy + Math.sin(aS + diff / 2) * 68);
+      ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(250,204,21,0.75)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pSun.x, pSun.y); ctx.stroke();
+      ctx.strokeStyle = cur.isRetro ? 'rgba(251,191,36,0.9)' : 'rgba(239,68,68,0.85)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pVenus.x, pVenus.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(249,115,22,0.5)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pJup.x, pJup.y); ctx.stroke(); ctx.restore();
     }
 
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(pSun.x, pSun.y, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(pEarth.x, pEarth.y, 6, 0, Math.PI * 2); ctx.fill();
+    if (!isHelio) { ctx.strokeStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(pEarth.x, pEarth.y, 12, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = (!isHelio && showGeoRibbon) ? (cur.isRetro ? '#fbbf24' : '#ef4444') : '#c084fc'; ctx.beginPath(); ctx.arc(pVenus.x, pVenus.y, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = (!isHelio && showGeoRibbon && cur.isJupRetro) ? '#fbbf24' : '#fb923c'; ctx.beginPath(); ctx.arc(pJup.x, pJup.y, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e5e7eb'; ctx.beginPath(); ctx.arc(pMoon.x, pMoon.y, 3.6, 0, Math.PI * 2); ctx.fill();
+
+    // Etiquetas separadas arriba de cada astro para no pisar líneas ni círculos
+    ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillStyle = '#fef08a'; ctx.fillText('SOL', pSun.x, pSun.y - 11);
+    ctx.fillStyle = '#38bdf8'; ctx.fillText('TIERRA', pEarth.x, pEarth.y - 14);
+    ctx.fillStyle = (!isHelio && showGeoRibbon) ? (cur.isRetro ? '#fbbf24' : '#fca5a5') : '#d8b4fe'; ctx.fillText('VENUS', pVenus.x, pVenus.y - 9);
+    const jupDegShow = isHelio ? rad2deg(Math.atan2(cur.jupiterHelio.y, cur.jupiterHelio.x)) : cur.jupiterGeo.realLonDeg;
+    const jupLabel = 'JÚPITER ' + jupDegShow.toFixed(1) + '°';
+    ctx.fillStyle = 'rgba(7,8,13,0.75)';
+    ctx.fillRect(pJup.x - 42, pJup.y - 21, 84, 13);
+    ctx.fillStyle = '#fdba74';
+    ctx.fillText(jupLabel, pJup.x, pJup.y - 10);
+
+      ctx.fillStyle = '#e5e7eb'; ctx.fillText('LUNA', pMoon.x, pMoon.y - 7);
+
+    const sunGX = -cur.earthHelio.x, sunGY = -cur.earthHelio.y, lonS = Math.atan2(sunGY, sunGX);
+    let mAng = (Math.atan2(cur.moonRel.y, cur.moonRel.x) - lonS) % (Math.PI * 2); if (mAng < 0) mAng += Math.PI * 2;
+    const mIllum = (1 - Math.cos(mAng)) / 2; drawPhaseDisc(moonCtx, mIllum, mAng < Math.PI, 24, '#e5e7eb');
+    moonPhaseTxt.textContent = Math.round(mIllum * 100) + '% ' + (mAng < Math.PI ? 'Crec.' : 'Meng.');
+
+    const vSX = -cur.venusHelio.x, vSY = -cur.venusHelio.y, vEX = -cur.venusGeo.x, vEY = -cur.venusGeo.y, distVE = Math.hypot(vEX, vEY);
+    const vIllum = (1 + Math.max(-1, Math.min(1, (vSX * vEX + vSY * vEY) / (Math.hypot(vSX, vSY) * distVE)))) / 2;
+    const crossZ = sunGX * cur.venusGeo.y - sunGY * cur.venusGeo.x;
+    drawPhaseDisc(venusCtx, vIllum, crossZ < 0, Math.max(10, Math.min(28, 12 / distVE)), '#fde68a');
+    venusPhaseTxt.textContent = Math.round(vIllum * 100) + '% (' + distVE.toFixed(2) + ' UA)';
+    drawJupiterScope(simD, cur.jupiterGeo.realDistUA);
+
+    const dtObj = new Date(Date.UTC(2000, 0, 1, 12, 0, 0) + simD * 86400000 - 69500);
+    const liveTag = !fastForward ? '<span style="color:#34d399;font-weight:bold;">● EN VIVO 1:1</span>' : '<span style="color:#60a5fa;font-weight:bold;">⏩ SIM (' + daysPerSec + ' d/s)</span>';
+    const elong = Math.acos(Math.max(-1, Math.min(1, (sunGX * cur.venusGeo.x + sunGY * cur.venusGeo.y) / (Math.hypot(sunGX, sunGY) * distVE)))) * 180 / Math.PI;
+    hud.innerHTML = liveTag + ' · ' + dtObj.toISOString().replace('T', ' ').slice(0, 19) + ' UTC' +
+      (!isHelio ? (cur.isRetro ? ' <span style="color:#fbbf24;">[⚠ RETRO]</span>' : ' <span style="color:#ef4444;">[DIRECTO]</span>') + '<br>SOL: ' + rad2deg(lonS).toFixed(1) + '° | VENUS: ' + rad2deg(Math.atan2(cur.venusGeo.y, cur.venusGeo.x)).toFixed(1) + '° | JÚPITER: ' + cur.jupiterGeo.realLonDeg.toFixed(1) + '° | ELONG: ' + elong.toFixed(1) + '°'
+                : '<br>HELIO TIERRA: ' + rad2deg(Math.atan2(cur.earthHelio.y, cur.earthHelio.x)).toFixed(2) + '° | VENUS: ' + rad2deg(Math.atan2(cur.venusHelio.y, cur.venusHelio.x)).toFixed(2) + '°');
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
