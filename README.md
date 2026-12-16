@@ -12,36 +12,51 @@ En las escuelas técnicas de Rumptkgest se prohíbe enseñar el geocentrismo, el
 
 ---
 
-## 🔭 ¿Qué es este repositorio?
+# 🔭 Radar Orbital Náutico · Proyector Celeste Tri-Marco
 
-Este proyecto es una reconstrucción interactiva en **un único archivo HTML autónomo (~11.5 KB)** que materializa el *Proyector Celeste Tri-Marco* del universo ucrónico de **Rumptkgest** (1890–1929). 
+Reconstrucción interactiva en un **único archivo HTML autónomo** (~12 KB) que materializa el **Proyector Celeste Tri-Marco** del universo ucrónico de *Rumptkgest (1890–1929)*, diseñado como un instrumento real de orientación astronómica y navegación marítima.
 
-En lugar de mostrar los sistemas históricos de la astronomía como modelos incompatibles, el simulador resuelve las posiciones orbitales reales bajo las **leyes de Kepler (época J2000)** y superpone simultáneamente tres capas de referencia sobre una brújula de **360°**:
+En lugar de presentar los sistemas históricos de la astronomía como modelos incompatibles, el simulador resuelve las posiciones orbitales reales bajo las leyes de Kepler y perturbaciones planetarias (época `J2000.0`), permitiendo alternar o superponer tres marcos de referencia sobre una brújula náutica graduada de `360°`:
 
-1. **Capa 1 — Marco Geocéntrico (Ancla Terrestre):** Mantiene la Tierra fija en el origen `(0,0)`, proyectando los bucles aparentes de Venus, el recorrido anual del Sol (`1.000 UA`) y la órbita elíptica de la Luna con precesión apsidal real.
-2. **Capa 2 — Esfera Ticónica (Híbrido Observacional):** Proyecta el anillo orbital de Venus (`0.723 UA`) desplazándose dinámicamente alrededor del Sol en movimiento, demostrando geométricamente por qué Venus jamás se aleja más de `~47.2°` del Sol en el cielo terrestre.
-3. **Capa 3 — Holograma Heliocéntrico (Capa Fantasma):** Superpone las órbitas fijas centradas en el Sol (indicado mediante un resplandor dual ámbar en el origen) con vectores de traslación conectando el sistema Tierra-Luna y Venus.
+---
+
+## 🧭 Capas y Modos de Visualización
+
+* **1. Listón Geocéntrico (Ancla Terrestre en `0,0`):** Mantiene al observador (la Tierra/barco) inmóvil en el centro del radar. Proyecta el recorrido aparente del Sol, la órbita circular de la Luna, el **listón rojo de Venus** (configurable entre `30` y `120` días) y el **listón naranja de Júpiter** (`120` días), cambiando automáticamente a **dorado/ámbar (`⚠ RETRO`)** cuando alguno entra en bucle retrógrado, junto con el **arco morado de elongación solar**.
+* **2. Órbita Solar / Ticónica (Capa Violeta):** Traza las órbitas elípticas reales de Venus (`0.723 UA`) y Júpiter (`5.203 UA`, escalada visualmente conservando su ángulo eclíptico real) desplazándose dinámicamente alrededor del Sol, ilustrando geométricamente por qué Venus nunca supera una elongación máxima de `~47.2°`.
+* **3. Marco Heliocéntrico:** Traslada suavemente el origen `(0,0)` hacia el Sol con su resplandor ámbar central, mostrando el movimiento orbital real de la Tierra (`1.000 UA`), la Luna, Venus y Júpiter.
+
+---
+
+## 🔭 Visores Telescópicos Integrados
+
+En la esquina inferior derecha incluye tres instrumentos ópticos en tiempo real:
+
+1. **Fase de la Luna:** Renderizado esférico 3D píxel a píxel con porcentaje de iluminación y estado (*Creciente / Menguante*).
+2. **Fase de Venus:** Simulación de fase iluminada y diámetro aparente variable según su distancia real a la Tierra en Unidades Astronómicas (`UA`).
+3. **Júpiter + Lunas Galileanas (`I E G C`):** Disco planetario con bandas ecuatoriales y las posiciones orbitales en tiempo real de **Ío, Europa, Ganímedes y Calisto** (el histórico reloj astronómico de navegación).
 
 ---
 
 ## ⚙️ Arquitectura Técnica y Precisión
 
-* **Cero dependencias externas:** Todo el motor físico, la interfaz y el renderizado en `<canvas>` 2D viven dentro de un solo archivo `.html` sin librerías ni conexión a internet.
-* **Solver Numérico de Kepler:** En cada cuadro resuelve iterativamente la ecuación $M = E - e \sin E$ mediante el método de Newton-Raphson para la Tierra, Venus y la Luna.
-* **Reloj Astronómico `UNEX-360`:** Sincroniza la fecha gregoriana con ciclos continuos de 360 días y una retícula polar graduada cada 30°.
-* **Trazas de Memoria Difuminadas:** Sistema de estelas con decaimiento exponencial y control de opacidad en tiempo real para observar patrones orbitales (como la *Rosa de Venus*) sin saturar la pantalla.
+* **Cero dependencias externas:** Todo el motor astronómico, la interfaz y el renderizado en `<canvas> 2D` viven en un solo archivo `.html` sin librerías, compiladores ni conexión a internet.
+* **Efemérides 3D + Perturbaciones de Meeus:**
+  * Solver numérico de la ecuación de Kepler ($M = E - e \sin E$) mediante Newton-Raphson con proyección 3D a la eclíptica ($\Omega, i, \omega$).
+  * Corrección lunar con términos principales de **Evección, Variación y Ecuación Anual** (*Jean Meeus*), más ajuste de Tiempo Terrestre ($\Delta T \approx 69.5\text{ s}$).
+* **Sincronización `● EN VIVO 1:1` y Simulación Futura:** Arranca sincronizado al segundo exacto con el reloj UTC del sistema. Permite adelantar el tiempo con **`⏩ AVANZAR`** (con deslizador de velocidad y zoom interactivo) y regresar instantáneamente al tiempo real `1:1` reconstruyendo el historial.
 
 ---
 
 ## 🚀 Instalación y Uso
 
-No requiere compilación ni servidor:
+No requiere servidor ni instalación:
 
 1. Descarga o clona este repositorio (`radar_superpuesto.html`).
 2. Haz doble clic sobre el archivo para abrirlo en cualquier navegador moderno.
-3. Usa los botones superiores (`1. GEOCÉNTRICO`, `2. ESFERA TICÓNICA`, `3. FANTASMA HELIO`) para aislar o combinar las capas en tiempo real.
+3. Usa los controles superiores (`1. LISTÓN GEOCÉNTRICO`, `2. ÓRBITA SOLAR`, `3. MARCO HELIOCÉNTRICO`, `● EN VIVO 1:1` y `⏩ AVANZAR`) o la rueda del ratón para hacer zoom e inspeccionar las trayectorias.
 
-*(Sugerencia: sube una captura de pantalla de tu simulador a la carpeta del repo y enlázala aquí usando `![Vista previa](captura.png)`).*
+![Vista previa del Radar Orbital](captura.png)
 
 ---
 
